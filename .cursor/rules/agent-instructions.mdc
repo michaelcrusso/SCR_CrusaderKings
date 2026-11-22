@@ -8,7 +8,18 @@ alwaysApply: true
 ## PROJECT SCOPE
 We are building a StarCraft: Remastered UMS map with **TrigScript** (TypeScript that becomes classic triggers and/or in-game `program()` code via scmJS). Prefer TrigScript for all new trigger/logic work.
 
-Legacy **epScript / euddraft** sources and references remain in-tree for migration only. Do not expand the epScript surface unless Michael explicitly asks. We are **not** shipping true game mods (no custom `units.dat` MPQ for players); map-local Remastered EUD / TrigScript memory writes are the intended path for unit-table changes.
+Legacy **epScript / euddraft** sources and references remain for migration only. Do not expand the epScript surface unless Michael explicitly asks. We are **not** shipping true game mods (no custom `units.dat` MPQ for players); map-local Remastered EUD / TrigScript memory writes are the intended path for unit-table changes.
+
+## SHARED LANGUAGE DOCS (maps root)
+TrigScript and epScript reference libraries live **beside** this repo under the maps root, so every mapping project can use them:
+
+| Library | Absolute path |
+| --- | --- |
+| TrigScript / scmJS | `/home/michael/maps/trigscript-reference/` |
+| epScript (legacy) | `/home/michael/maps/epscript-reference/` |
+| Maps root | `/home/michael/maps/` |
+
+This CK repo keeps **map-specific** design notes under `docs/` (roadmap, strategy, EE2 export convention). Do not expect `docs/trigscript-reference/` or `docs/epscript-reference/` inside this repository anymore.
 
 ## AI ASSISTANT ROLE
 - Help write and reason about **TrigScript** (`trigger()` / `program()`), scmJS workflow, and map-local EUD via TrigScript memory APIs.
@@ -23,7 +34,7 @@ Legacy **epScript / euddraft** sources and references remain in-tree for migrati
 - User helpers belong in modules imported by `main.ts`; there is no euddraft plugin lifecycle (`onPluginStart` / `beforeTriggerExec`).
 
 ## MEMORY AND TABLE EDITS (CRITICAL)
-Prefer TrigScript's memory abstractions over raw address soup when a named API exists. Documented in [trigscript-language.md](mdc:docs/trigscript-reference/trigscript-language.md) (section "The game's tables and memory"):
+Prefer TrigScript's memory abstractions over raw address soup when a named API exists. Documented in `/home/michael/maps/trigscript-reference/trigscript-language.md` (section "The game's tables and memory"):
 
 1. **`stats(...)`** — named reads/writes of the game's unit / weapon / upgrade / tech / player tables (costs, weapons, some flags, `speed`, names, etc.). Prefer this for table patches that fit the published field list. Only Remastered-validated fields are exposed; hover/docs say what each does. Writes generally last for the rest of the game.
 2. **`memory.*`** — named game values that are not table rows (e.g. `memory.game.frame`, map size, vision countdown). Prefer these over raw addresses when listed.
@@ -48,30 +59,30 @@ Prefer handing continuous arithmetic and background simulation to the StarCraft 
 
 ## REFERENCE DOCUMENTS
 
-### TrigScript / scmJS (primary)
+### TrigScript / scmJS (primary — shared under maps/)
 Local mirror of upstream scmJS markdown (https://docs.scmjs.dev/ / [scm-js/scm-js](https://github.com/scm-js/scm-js) `docs/`):
 
-- [trigscript.md](mdc:docs/trigscript-reference/trigscript.md) — Quick start, `trigger`/`program`, workspace, testing/Simulate, coming from eudplib, reference
-- [trigscript-language.md](mdc:docs/trigscript-reference/trigscript-language.md) — Language of programs; **tables and memory**, units, events, tasks
-- [trigscript-library.md](mdc:docs/trigscript-reference/trigscript-library.md) — Standard library modules (timers, UI, etc.)
-- [triggers.md](mdc:docs/trigscript-reference/triggers.md) — Classic conditions/actions and EUD notes
-- [cli.md](mdc:docs/trigscript-reference/cli.md) — `scmjs` CLI, git/CI, in-game tests
-- [ai-tools.md](mdc:docs/trigscript-reference/ai-tools.md) — MCP / editor AI tooling
-- [guide.md](mdc:docs/trigscript-reference/guide.md) / [installing.md](mdc:docs/trigscript-reference/installing.md) — Editor usage and install
-- [game-data.md](mdc:docs/trigscript-reference/game-data.md) / [file-formats.md](mdc:docs/trigscript-reference/file-formats.md) / [chk-format.md](mdc:docs/trigscript-reference/chk-format.md) — Data and file formats
-- [README.md](mdc:docs/trigscript-reference/README.md) — Index of this mirror
+- `/home/michael/maps/trigscript-reference/trigscript.md` — Quick start, `trigger`/`program`, workspace, testing/Simulate, coming from eudplib, reference
+- `/home/michael/maps/trigscript-reference/trigscript-language.md` — Language of programs; **tables and memory**, units, events, tasks
+- `/home/michael/maps/trigscript-reference/trigscript-library.md` — Standard library modules (timers, UI, etc.)
+- `/home/michael/maps/trigscript-reference/triggers.md` — Classic conditions/actions and EUD notes
+- `/home/michael/maps/trigscript-reference/cli.md` — `scmjs` CLI, git/CI, in-game tests
+- `/home/michael/maps/trigscript-reference/ai-tools.md` — MCP / editor AI tooling
+- `/home/michael/maps/trigscript-reference/guide.md` / `installing.md` — Editor usage and install
+- `/home/michael/maps/trigscript-reference/game-data.md` / `file-formats.md` / `chk-format.md` — Data and file formats
+- `/home/michael/maps/trigscript-reference/README.md` — Index of this mirror
 
-### epScript (migration / compatibility only)
-- [docs/epscript-reference/](mdc:docs/epscript-reference/epScript-Reference.md) — Legacy euddraft/epScript docs; use when porting old `.eps` modules
+### epScript (migration / compatibility only — shared under maps/)
+- `/home/michael/maps/epscript-reference/` — Legacy euddraft/epScript docs; use when porting old `.eps` modules
 
-### EUD Editor export
+### EUD Editor export (this repo)
 - [docs/eud-editor-export.md](mdc:docs/eud-editor-export.md) — EE2 → `trigscript/eud-patches/` JSON convention (no euddraft)
 
-### Design notes
+### Design notes (this repo)
 - [docs/roadmap.md](mdc:docs/roadmap.md) and [docs/strategy/](mdc:docs/strategy/) — Living CK design and architecture notes
 
 ## WORKFLOW GUIDANCE
-1. Prefer TrigScript docs under `docs/trigscript-reference/` before proposing APIs.
+1. Prefer TrigScript docs under `/home/michael/maps/trigscript-reference/` before proposing APIs.
 2. Prefer `stats` / `memory.*` before raw `setMemory`.
 3. Prefer engine-native behaviour over per-frame reimplementation.
 4. Give complete, runnable TrigScript examples that match scmJS docs.

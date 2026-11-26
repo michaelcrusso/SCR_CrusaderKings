@@ -41,7 +41,7 @@ Prefer TrigScript's memory abstractions over raw address soup when a named API e
 3. **`memory(address, comparison, value)` / `setMemory(address, modifier, value)`** — full EUD escape hatch for any address. Use when `stats` / `memory.*` cannot express the change (deep flingy/image/iscript pointer work, undocumented fields, bulk DAT diffs). Keep addresses commented with what they mean; validate on Remastered playtest.
 4. **Do not** propose scmJS **Mod Editor** / `scmjs mod` packs as the shipping path for unit data — that is a real mod, not map-local EUD. Editor data sets may still be used for *drawing* if Michael chooses; distribution remains map-only unless he says otherwise.
 5. Label unverified offset-level claims clearly; prefer named APIs from the local TrigScript reference over folklore.
-6. DatEdit / Firegraft patches from the eudeditor-linux GUI export to `trigscript/eud-patches/` as `eud-patches.json` (see [eud-editor-export.md](mdc:docs/eud-editor-export.md)). Phase 1 applies those ops with `setMemory`; later lift into `stats()` where metadata allows.
+6. DatEdit / Firegraft patches: always keep **`trigscript/eud-patches.ts`** wired via `applyEudPatches()` in `main.ts` (re-export from EE2 Exporter into `trigscript/`). See [eud-editor-export.md](mdc:docs/eud-editor-export.md). Do not ship a build that omits these patches. Phase 1 = `setMemory`; later lift into `stats()` where metadata allows.
 
 ## ENGINE DELEGATION (PREFERRED PATTERN)
 Prefer handing continuous arithmetic and background simulation to the StarCraft engine; use TrigScript to arm, disarm, and evaluate state—not to re-implement clocks every frame.
@@ -75,11 +75,51 @@ Local mirror of upstream scmJS markdown (https://docs.scmjs.dev/ / [scm-js/scm-j
 ### epScript (migration / compatibility only — shared under maps/)
 - `/home/michael/maps/epscript-reference/` — Legacy euddraft/epScript docs; use when porting old `.eps` modules
 
-### EUD Editor export (this repo)
-- [docs/eud-editor-export.md](mdc:docs/eud-editor-export.md) — EE2 → `trigscript/eud-patches/` JSON convention (no euddraft)
+### EE2 Exporter → TrigScript (this repo)
+- **`trigscript/eud-patches.ts`** — always include via `applyEudPatches()` (Firegraft / DatEdit assembly)
+- [docs/eud-editor-export.md](mdc:docs/eud-editor-export.md) — EE2 Exporter → `trigscript/eud-patches.ts` (no euddraft; no JSON/bin in the map tree)
 
 ### Design notes (this repo)
 - [docs/roadmap.md](mdc:docs/roadmap.md) and [docs/strategy/](mdc:docs/strategy/) — Living CK design and architecture notes
+- [docs/trigscript-simulator.md](mdc:docs/trigscript-simulator.md) — Simulator / `map build --test` findings (read before writing or running TrigScript tests)
+
+## TESTING (SIMULATOR)
+When writing, changing, or running TrigScript tests (`*.test.ts`, `scmjs map build --test`, editor Simulate):
+
+1. **Read** [docs/trigscript-simulator.md](mdc:docs/trigscript-simulator.md) first — compile-time binding, `on.died` / `setResources` quirks, switch indices, and assert patterns.
+2. Use `~/.npm-global/bin/scmjs` (or ensure it is on `PATH`); do not assume Remastered launches for unit tests.
+3. Prefer asserting `sim.program` scalars, `sim.count` / `sim.units`, switches, and prints — not `Unit[]` via `sim.program`, and not `on.died` alone.
+4. After script edits: `./scripts/scmjs-map test` (or `import` then `build` / `test-deploy` as asked).
+
+## scmJS CLI (this project) — prefer `./scripts/scmjs-map`
+
+Generic wrapper (copy to other repos; edit only the CONFIG block). Absolute map/script/deploy paths for this repo:
+
+```bash
+./scripts/scmjs-map <command>
+./scripts/scmjs-map --cli          # numbered menu
+```
+
+| Michael says (approx.) | Agent runs | What it does |
+| --- | --- | --- |
+| **import script** | `./scripts/scmjs-map import` | Embed `trigscript/` into the map; compile-check; **no** trigger inject |
+| **build** / inject triggers | `./scripts/scmjs-map build` | import + `map build` (Save-equivalent); write `.scx` |
+| **test** / sim tests / `--test` | `./scripts/scmjs-map test` | import + `map build --test` (simulator; fail = no write) |
+| **check only** | `./scripts/scmjs-map check` | import + `map build --check` (no write) |
+| **export script** | `./scripts/scmjs-map export` | Pull embedded script out to `trigscript/` |
+| **deploy** / copy to StarCraft Maps | `./scripts/scmjs-map deploy` | `cp` built map → StarCraft `Maps/build/<map>.scx` (mkdir -p) |
+| **test-deploy** | `./scripts/scmjs-map test-deploy` | test, then deploy if green |
+| **open in editor** | `./scripts/scmjs-map open` | scmJS editor |
+| **map info / check** | `./scripts/scmjs-map info` / `./scripts/scmjs-map check-map` | Diagnostics |
+| **trace** | `./scripts/scmjs-map trace [N]` | Headless engine (not simulator) |
+
+Do **not** retype long `scmjs map … "Crusader Kings.scx"` paths when the wrapper covers the job. Raw `scmjs` is fine only for one-off flags the wrapper lacks.
+
+**Import vs build:** import updates embedded TypeScript; build injects playable triggers/programs. After editing `trigscript/`, use **test** or **build**.
+
+**No EUD freeze:** scmJS does not scramble maps; built `.scx` stays editable in scmJS. Deploy copies into `Maps/build/` only.
+
+Override Maps root: `SCMJS_SC_MAPS_DIR=… ./scripts/scmjs-map deploy` (still uses `…/build/` under that root).
 
 ## WORKFLOW GUIDANCE
 1. Prefer TrigScript docs under `/home/michael/maps/trigscript-reference/` before proposing APIs.
@@ -87,3 +127,4 @@ Local mirror of upstream scmJS markdown (https://docs.scmjs.dev/ / [scm-js/scm-j
 3. Prefer engine-native behaviour over per-frame reimplementation.
 4. Give complete, runnable TrigScript examples that match scmJS docs.
 5. When touching systems described in `docs/strategy/`, align with those notes; do not resurrect deprecated TrigEdit stacks unless asked.
+6. When Michael names an scmjs-map/CLI action from the table above, run `./scripts/scmjs-map …`; for simulator tests also follow **TESTING (SIMULATOR)** and [docs/trigscript-simulator.md](mdc:docs/trigscript-simulator.md).
